@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UFG v104 — Admin Pack & Card Studio</title>
+<style>
+  :root {
+    --bg: #050a18;
+    --panel: #0b132b;
+    --panel-2: #101b38;
+    --line: rgba(255,255,255,0.10);
+    --gold: #f5c842;
+    --green: #38e57d;
+    --blue: #46a8ff;
+    --red: #ff5b6e;
+    --text: #f3f7ff;
+    --muted: #92a4c7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at top right, #12214b 0%, var(--bg) 52%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px;
+    background: rgba(8, 14, 32, 0.94);
+    border-bottom: 2px solid var(--gold);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.5px; color: var(--gold); }
+  .brand span { font-size: 12px; color: var(--muted); }
+  .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button, .file-btn {
+    background: #17264d;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 13px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  button:hover, .file-btn:hover { background: #203466; border-color: var(--gold); }
+  button.primary { background: var(--gold); color: #0b1020; border-color: var(--gold); }
+  button.primary:hover { filter: brightness(1.06); }
+  button.success { background: #134a2e; border-color: var(--green); color: #7dffb0; }
+  .file-btn input { display: none; }
+
+  .summary-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    padding: 14px 20px 6px;
+  }
+  .stat-pill {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 14px;
+  }
+  .stat-pill .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-pill .val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 310px 1fr 290px;
+    gap: 14px;
+    padding: 14px 20px 28px;
+  }
+  @media (max-width: 1100px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--gold);
+  }
+  .filter-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filter-row button { padding: 5px 9px; font-size: 11px; }
+  .filter-row button.active { background: var(--gold); color: #0b1020; border-color: var(--gold); }
+  .card-list { max-height: 620px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .list-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 8px; background: var(--panel-2);
+    border: 1px solid transparent; cursor: pointer; text-align: left; width: 100%;
+  }
+  .list-item.selected { border-color: var(--gold); background: #172754; }
+  .list-item .meta { font-size: 11px; color: var(--muted); }
+  .list-item .ovr { font-size: 15px; font-weight: 800; color: var(--gold); min-width: 30px; text-align: right; }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  input[type="text"], input[type="number"], select {
+    background: #070d20;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    width: 100%;
+  }
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .skill-chip {
+    padding: 6px 8px;
+    font-size: 11px;
+    border-radius: 7px;
+    background: #070d20;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    cursor: pointer;
+    text-align: left;
+  }
+  .skill-chip.active {
+    background: #134a2e;
+    border-color: var(--green);
+    color: #93ffbd;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  @media (max-width: 680px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+  .stat-input { background: #070d20; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .stat-input label { display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 3px; }
+  .stat-input input[type="range"] { width: 100%; accent-color: var(--gold); }
+
+  /* Card Preview */
+  .card-preview {
+    width: 100%;
+    max-width: 245px;
+    aspect-ratio: 3 / 4;
+    margin: 0 auto 12px;
+    border-radius: 16px;
+    border: 3px solid var(--gold);
+    padding: 12px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.45);
+  }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .card-ovr { font-size: 36px; font-weight: 900; line-height: 1; text-shadow: 0 2px 10px rgba(0,0,0,0.6); }
+  .card-pos { font-size: 14px; font-weight: 800; background: rgba(0,0,0,0.45); padding: 3px 8px; border-radius: 6px; }
+  .card-portrait {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: rgba(255,255,255,0.6); text-align: center;
+    background: rgba(255,255,255,0.04); border-radius: 10px; margin: 8px 0; overflow: hidden;
+  }
+  .card-portrait img { width: 100%; height: 100%; object-fit: contain; }
+  .card-bottom { background: rgba(0,0,0,0.55); border-radius: 10px; padding: 8px; text-align: center; }
+  .card-name { font-size: 14px; font-weight: 800; letter-spacing: 0.4px; }
+  .card-tier { font-size: 10px; font-weight: 700; color: var(--gold); margin-top: 2px; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .badge { font-size: 10px; padding: 3px 7px; border-radius: 99px; background: #14224a; border: 1px solid var(--line); }
+  .badge.sig { border-color: var(--green); color: #8effbd; }
+  .sim-box { background: #070d20; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 10px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 20px 24px; }
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #134a2e; border: 1px solid var(--green); color: #eafff2;
+    padding: 9px 16px; border-radius: 99px; font-size: 13px; font-weight: 600;
+    display: none; z-index: 50;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>UFG v104 — Admin Pack &amp; Card Studio</h1>
+    <span>GitHub Pages Admin • 10-Tier Frames • 150-Card Pack Builder • Universal Football Game</span>
+  </div>
+  <div class="top-actions">
+    <label class="file-btn">Import JSON<input type="file" id="importFile" accept=".json" /></label>
+    <button id="copyBtn">Copy JSON</button>
+    <button class="primary" id="downloadBtn">Download ufg_v104_pack150.json</button>
+    <button id="resetBtn">Reset 150 Pack</button>
+  </div>
+</header>
+
+<div class="summary-bar">
+  <div class="stat-pill"><div class="label">Total Cards</div><div class="val" id="sumTotal">150</div></div>
+  <div class="stat-pill"><div class="label">Featured Nominees</div><div class="val" id="sumFeat" style="color:var(--gold)">3</div></div>
+  <div class="stat-pill"><div class="label">Highlight</div><div class="val" id="sumHL" style="color:#8dff6b">7</div></div>
+  <div class="stat-pill"><div class="label">Standard (Club Career)</div><div class="val" id="sumStd" style="color:var(--blue)">140</div></div>
+  <div class="stat-pill"><div class="label">Max Special Skills</div><div class="val" id="sumMaxSk">4</div></div>
+</div>
+
+<div class="layout">
+  <!-- LEFT: Pack List -->
+  <section class="panel">
+    <h2>1. Pack Cards (150)</h2>
+    <div class="filter-row" id="filterRow">
+      <button class="active" data-filter="ALL">All</button>
+      <button data-filter="FEATURED">Featured (3)</button>
+      <button data-filter="HIGHLIGHT">Highlight (7)</button>
+      <button data-filter="STANDARD">Standard (140)</button>
+    </div>
+    <input type="text" id="searchInput" placeholder="Search player or ID..." style="margin-bottom:8px;" />
+    <div class="card-list" id="cardList"></div>
+  </section>
+
+  <!-- CENTER: Editor -->
+  <section class="panel">
+    <h2>2. Edit Selected Card</h2>
+    <div class="form-grid">
+      <div class="field"><label>Card ID</label><input type="text" id="fId" readonly /></div>
+      <div class="field"><label>Player Name</label><input type="text" id="fName" /></div>
+      <div class="field"><label>Club</label><input type="text" id="fClub" /></div>
+      <div class="field"><label>Portrait PNG Key (Assets/Resources/UFGPortraits/)</label><input type="text" id="fPortrait" placeholder="e.g. nom_01" /></div>
+      <div class="field"><label>Card Tier (10 Tiers)</label><select id="fTier"></select></div>
+      <div class="field"><label>Position</label><select id="fPos"></select></div>
+      <div class="field"><label>Playstyle (1 Tactical Role)</label><select id="fStyle"></select></div>
+      <div class="field"><label>Base OVR (Level 1 — not instant max!)</label><input type="number" id="fBaseOvr" min="40" max="99" /></div>
+      <div class="field"><label>Max Level</label><input type="number" id="fMaxLvl" min="10" max="50" /></div>
+      <div class="field"><label>Preview Local Portrait PNG (browser only)</label><input type="file" id="portraitFile" accept="image/png,image/jpeg" /></div>
+    </div>
+
+    <div class="field full" style="margin-top:12px;">
+      <label>Signature Special Skills (<span id="skillCount">0</span> / 4 max) — Protected from Level-Up &amp; Training</label>
+      <div class="skills-grid" id="skillsGrid"></div>
+    </div>
+
+    <h2 style="margin-top:14px;">3. Base Attributes (Level 1)</h2>
+    <div class="stats-grid" id="statsGrid"></div>
+  </section>
+
+  <!-- RIGHT: Live Preview & Level-Up Sim -->
+  <section class="panel">
+    <h2>Live Card Preview</h2>
+    <div class="card-preview" id="previewCard">
+      <div class="card-top">
+        <div class="card-ovr" id="pvOvr">86</div>
+        <div class="card-pos" id="pvPos">ST</div>
+      </div>
+      <div class="card-portrait" id="pvPortrait">PNG Portrait<br/>512×640 transparent</div>
+      <div class="card-bottom">
+        <div class="card-name" id="pvName">NOMINEE #1</div>
+        <div class="card-tier" id="pvTier">LEGEND &amp; EPIC</div>
+      </div>
+    </div>
+    <div class="badge-row" id="pvBadges"></div>
+
+    <div class="sim-box">
+      <label style="color:var(--gold);">Level-Up Simulator (specialSkills stay locked!)</label>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin:6px 0;">
+        <span>Level <strong id="simLvl">1</strong> / <span id="simMaxLvl">30</span></span>
+        <span>Sim OVR: <strong id="simOvr" style="color:var(--green)">86</strong></span>
+      </div>
+      <input type="range" id="simRange" min="1" max="30" value="1" style="width:100%;accent-color:var(--green);" />
+      <p style="font-size:11px;color:var(--muted);margin:6px 0 0;">
+        Players always join at <strong>Level 1</strong>. Drop exported JSON into <code>Assets/Resources/ufg_v104_pack150.json</code> for APK builds (v105 adds live remote sync).
+      </p>
+    </div>
+  </section>
+</div>
+
+<footer>Dasturchi: Norboyev Sunnat • @play_UFG • UNIVERSAL FOOTBALL GAME</footer>
+<div class="toast" id="toast">Saved</div>
+
+<script>
+const MAX_SPECIAL_SKILLS = 4;
+
+const TIERS = [
+  { id: 0, key: "LEGEND_EPIC", name: "LEGEND & EPIC", bg: "linear-gradient(160deg,#2b114d,#0f0a1a)", border: "#f5c842" },
+  { id: 1, key: "SHOW_SNOW",   name: "SHOW & SNOW",   bg: "linear-gradient(160deg,#1f7aa1,#3d1d59)", border: "#a8f0ff" },
+  { id: 2, key: "LEGEND",      name: "LEGEND",        bg: "linear-gradient(160deg,#3d2d0d,#110f0a)", border: "#e6b842" },
+  { id: 3, key: "EVENT",       name: "EVENT",         bg: "linear-gradient(160deg,#0c5234,#061c14)", border: "#52f59e" },
+  { id: 4, key: "SNOW_TIME",   name: "SNOW TIME",     bg: "linear-gradient(160deg,#3c6ca3,#12284c)", border: "#d6f2ff" },
+  { id: 5, key: "SHOW_TIME",   name: "SHOW TIME",     bg: "linear-gradient(160deg,#441463,#160a2e)", border: "#f55cd6" },
+  { id: 6, key: "SPECIAL",     name: "SPECIAL",       bg: "linear-gradient(160deg,#5c0d14,#1a0c12)", border: "#f03842" },
+  { id: 7, key: "POTM",        name: "POTM",          bg: "linear-gradient(160deg,#0f338f,#08143d)", border: "#d1e6ff" },
+  { id: 8, key: "HIGHLIGHT",   name: "HIGHLIGHT",     bg: "linear-gradient(160deg,#1a4d1a,#0d170f)", border: "#8ffa42" },
+  { id: 9, key: "POTD",        name: "POTD",          bg: "linear-gradient(160deg,#2d3d52,#141c28)", border: "#c2d6f0" }
+];
+
+const POSITIONS = ["ST","LW","RW","AMF","CM","CDM","LB","CB","RB","GK"];
+const PLAYSTYLES = [
+  "Goal Poacher","Fox in the Box","Deep-Lying Forward","Prolific Winger","Roaming Flank",
+  "Box-to-Box","Hole Player","Orchestrator","Anchor Man","Classic No. 10",
+  "Build Up","Destroyer","Attacking Fullback","Defensive Fullback","Offensive GK","Defensive GK"
+];
+const SKILL_POOL = [
+  "Blitz Curl","Phenomenal Finishing","First-Time Shot","Double Touch",
+  "Through Passing","One-Touch Pass","Pinpoint Crossing","Long Range Shooting",
+  "Rising Shot","Dipping Shot","Outside Curler","Interception",
+  "Blocker","Aerial Superiority","GK Low Punt","Fighting Spirit"
+];
+const STAT_FIELDS = [
+  ["offensiveAwareness","Off. Aware"],["ballControl","Ball Ctrl"],["tightPossession","Tight Poss."],
+  ["finishing","Finishing"],["curl","Curl"],["kickingPower","Kick Power"],
+  ["lowPass","Low Pass"],["loftedPass","Loft Pass"],["defensiveAwareness","Def. Aware"],
+  ["tackling","Tackling"],["stamina","Stamina"],["balance","Balance"],
+  ["jumping","Jumping"],["gkAwareness","GK Aware"],["gkCatching","GK Catch"],
+  ["gkParrying","GK Parry"],["gkReflexes","GK Reflex"],["gkReach","GK Reach"]
+];
+
+function makeBaseStats(pos, ovr) {
+  const s = {
+    offensiveAwareness:72, ballControl:72, tightPossession:70, finishing:70, curl:68, kickingPower:74,
+    lowPass:70, loftedPass:68, defensiveAwareness:52, tackling:50, stamina:74, balance:72, jumping:70,
+    gkAwareness:45, gkCatching:42, gkParrying:42, gkReflexes:44, gkReach:45
+  };
+  if (pos === "GK") {
+    s.gkAwareness = ovr+1; s.gkCatching = ovr-2; s.gkParrying = ovr-1; s.gkReflexes = ovr+2; s.gkReach = ovr;
+  } else if (["CB","LB","RB","CDM"].includes(pos)) {
+    s.defensiveAwareness = ovr+1; s.tackling = ovr; s.jumping = ovr-1; s.stamina = ovr;
+  } else {
+    s.finishing = ovr; s.ballControl = ovr-1; s.offensiveAwareness = ovr; s.kickingPower = ovr+1; s.lowPass = ovr-3;
+  }
+  return s;
+}
+
+function makeCard(id, name, club, pos, tier, playstyle, baseOvr, maxLevel, portraitKey, skills) {
+  return {
+    id, name, club, pos, tier, portraitKey, playstyle,
+    specialSkills: (skills || []).slice(0, MAX_SPECIAL_SKILLS),
+    addedSkills: [],
+    level: 1, maxLevel, baseOvr, trainingPoints: 0,
+    ptsShooting: 0, ptsPassing: 0, ptsDribbling: 0, ptsLowerBody: 0, ptsDefending: 0, ptsGK: 0,
+    baseStats: makeBaseStats(pos, baseOvr)
+  };
+}
+
+function buildDefaultPack() {
+  const cards = [];
+  cards.push(makeCard("nom_01","NOMINEE #1","UFG LEGENDS","ST",0,"Goal Poacher",86,32,"nom_01",["Blitz Curl","Phenomenal Finishing","First-Time Shot","Double Touch"]));
+  cards.push(makeCard("nom_02","NOMINEE #2","UFG SHOWTIME","AMF",5,"Hole Player",85,30,"nom_02",["Through Passing","One-Touch Pass","Outside Curler"]));
+  cards.push(makeCard("nom_03","NOMINEE #3","UFG EVENT","CB",3,"Build Up",84,30,"nom_03",["Interception","Blocker","Aerial Superiority"]));
+  const hlPos = ["LW","RW","CM","CDM","LB","RB","GK"];
+  const hlStyles = ["Prolific Winger","Roaming Flank","Box-to-Box","Anchor Man","Attacking Fullback","Defensive Fullback","Offensive GK"];
+  for (let i = 0; i < 7; i++) {
+    const sk = i === 6 ? ["GK Low Punt","Fighting Spirit"] : ["First-Time Shot","One-Touch Pass"];
+    cards.push(makeCard("hl_0"+(i+1), "HIGHLIGHT #"+(i+1), "UFG HIGHLIGHT", hlPos[i], 8, hlStyles[i], 80 - Math.floor(i/3), 26, "hl_0"+(i+1), sk));
+  }
+  for (let i = 1; i <= 140; i++) {
+    const pos = POSITIONS[(i-1) % POSITIONS.length];
+    const style = PLAYSTYLES[(i-1) % PLAYSTYLES.length];
+    const ovr = 66 + ((i*3) % 10);
+    cards.push(makeCard("std_"+String(i).padStart(3,"0"), "CLUB PLAYER "+i, "CLUB CAREER", pos, 9, style, ovr, 22, "", []));
+  }
+  return {
+    packTitle: "UFG 150 TEST PACK (3 FEATURED + 7 HIGHLIGHT + 140 STANDARD)",
+    cards,
+    drawnIds: []
+  };
+}
+
+let pack = JSON.parse(localStorage.getItem("ufg_v104_pack150") || "null") || buildDefaultPack();
+let selectedIdx = 0;
+let activeFilter = "ALL";
+let localPortraits = {};
+
+function saveLocal() { localStorage.setItem("ufg_v104_pack150", JSON.stringify(pack)); }
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(window.__toastT);
+  window.__toastT = setTimeout(() => t.style.display = "none", 2200);
+}
+
+function initDropdowns() {
+  const tierSel = document.getElementById("fTier");
+  TIERS.forEach(t => { const o = document.createElement("option"); o.value = t.id; o.textContent = t.name; tierSel.appendChild(o); });
+  const posSel = document.getElementById("fPos");
+  POSITIONS.forEach(p => { const o = document.createElement("option"); o.value = p; o.textContent = p; posSel.appendChild(o); });
+  const stSel = document.getElementById("fStyle");
+  PLAYSTYLES.forEach(p => { const o = document.createElement("option"); o.value = p; o.textContent = p; stSel.appendChild(o); });
+}
+
+function renderSummary() {
+  let feat=0, hl=0, std=0;
+  pack.cards.forEach(c => {
+    if (c.tier === 8) hl++;
+    else if (c.tier === 9) std++;
+    else feat++;
+  });
+  document.getElementById("sumTotal").textContent = pack.cards.length;
+  document.getElementById("sumFeat").textContent = feat;
+  document.getElementById("sumHL").textContent = hl;
+  document.getElementById("sumStd").textContent = std;
+}
+
+function renderList() {
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const list = document.getElementById("cardList");
+  list.innerHTML = "";
+  pack.cards.forEach((c, idx) => {
+    if (activeFilter === "FEATURED" && (c.tier === 8 || c.tier === 9)) return;
+    if (activeFilter === "HIGHLIGHT" && c.tier !== 8) return;
+    if (activeFilter === "STANDARD" && c.tier !== 9) return;
+    if (q && !c.name.toLowerCase().includes(q) && !c.id.toLowerCase().includes(q)) return;
+    const tObj = TIERS[c.tier] || TIERS[9];
+    const btn = document.createElement("button");
+    btn.className = "list-item" + (idx === selectedIdx ? " selected" : "");
+    btn.innerHTML = `<div><div><strong>${c.name}</strong></div><div class="meta">${tObj.name} • ${c.pos} • ${c.playstyle}</div></div><div class="ovr">${c.baseOvr}</div>`;
+    btn.onclick = () => { selectedIdx = idx; renderAll(); };
+    list.appendChild(btn);
+  });
+}
+
+function renderEditor() {
+  const c = pack.cards[selectedIdx];
+  if (!c) return;
+  document.getElementById("fId").value = c.id;
+  document.getElementById("fName").value = c.name;
+  document.getElementById("fClub").value = c.club;
+  document.getElementById("fPortrait").value = c.portraitKey || "";
+  document.getElementById("fTier").value = c.tier;
+  document.getElementById("fPos").value = c.pos;
+  document.getElementById("fStyle").value = c.playstyle;
+  document.getElementById("fBaseOvr").value = c.baseOvr;
+  document.getElementById("fMaxLvl").value = c.maxLevel;
+
+  const sg = document.getElementById("skillsGrid");
+  sg.innerHTML = "";
+  document.getElementById("skillCount").textContent = (c.specialSkills || []).length;
+  SKILL_POOL.forEach(sk => {
+    const has = (c.specialSkills || []).includes(sk);
+    const chip = document.createElement("button");
+    chip.className = "skill-chip" + (has ? " active" : "");
+    chip.textContent = (has ? "✓ " : "+ ") + sk;
+    chip.onclick = () => {
+      if (!c.specialSkills) c.specialSkills = [];
+      if (has) c.specialSkills = c.specialSkills.filter(x => x !== sk);
+      else if (c.specialSkills.length < MAX_SPECIAL_SKILLS) c.specialSkills.push(sk);
+      else return toast("Max " + MAX_SPECIAL_SKILLS + " special skills per card!");
+      saveLocal(); renderEditor(); renderPreview();
+    };
+    sg.appendChild(chip);
+  });
+
+  const stg = document.getElementById("statsGrid");
+  stg.innerHTML = "";
+  STAT_FIELDS.forEach(([key, label]) => {
+    const val = (c.baseStats && c.baseStats[key] != null) ? c.baseStats[key] : 70;
+    const box = document.createElement("div");
+    box.className = "stat-input";
+    box.innerHTML = `<label><span>${label}</span><strong id="sv_${key}">${val}</strong></label><input type="range" min="35" max="99" value="${val}" />`;
+    const rng = box.querySelector("input");
+    rng.oninput = () => {
+      c.baseStats[key] = parseInt(rng.value, 10);
+      box.querySelector("strong").textContent = rng.value;
+      saveLocal();
+    };
+    stg.appendChild(box);
+  });
+}
+
+function renderPreview() {
+  const c = pack.cards[selectedIdx];
+  if (!c) return;
+  const tObj = TIERS[c.tier] || TIERS[9];
+  const card = document.getElementById("previewCard");
+  card.style.background = tObj.bg;
+  card.style.borderColor = tObj.border;
+  document.getElementById("pvOvr").textContent = c.baseOvr;
+  document.getElementById("pvPos").textContent = c.pos;
+  document.getElementById("pvName").textContent = c.name;
+  document.getElementById("pvTier").textContent = tObj.name;
+  const pvP = document.getElementById("pvPortrait");
+  if (localPortraits[c.id]) pvP.innerHTML = `<img src="${localPortraits[c.id]}" alt="${c.name}" />`;
+  else pvP.innerHTML = `Portrait Key:<br/><strong>${c.portraitKey || "none"}</strong>`;
+
+  const badges = document.getElementById("pvBadges");
+  badges.innerHTML = `<span class="badge">${c.playstyle}</span><span class="badge">Lv.1 / ${c.maxLevel}</span>`;
+  (c.specialSkills || []).forEach(sk => { badges.innerHTML += `<span class="badge sig">${sk}</span>`; });
+
+  const sim = document.getElementById("simRange");
+  sim.max = c.maxLevel;
+  if (parseInt(sim.value, 10) > c.maxLevel) sim.value = c.maxLevel;
+  document.getElementById("simMaxLvl").textContent = c.maxLevel;
+  updateSim();
+}
+
+function updateSim() {
+  const c = pack.cards[selectedIdx];
+  const lvl = parseInt(document.getElementById("simRange").value, 10) || 1;
+  document.getElementById("simLvl").textContent = lvl;
+  const simOvr = Math.min(105, c.baseOvr + Math.floor((lvl - 1) * 2 * 0.45));
+  document.getElementById("simOvr").textContent = simOvr;
+}
+
+function renderAll() { renderSummary(); renderList(); renderEditor(); renderPreview(); }
+
+["fName","fClub","fPortrait","fTier","fPos","fStyle","fBaseOvr","fMaxLvl"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => {
+    const c = pack.cards[selectedIdx];
+    c.name = document.getElementById("fName").value || "PLAYER";
+    c.club = document.getElementById("fClub").value || "UFG CLUB";
+    c.portraitKey = document.getElementById("fPortrait").value.trim();
+    c.tier = parseInt(document.getElementById("fTier").value, 10);
+    c.pos = document.getElementById("fPos").value;
+    c.playstyle = document.getElementById("fStyle").value;
+    c.baseOvr = Math.max(40, Math.min(99, parseInt(document.getElementById("fBaseOvr").value, 10) || 70));
+    c.maxLevel = Math.max(10, Math.min(50, parseInt(document.getElementById("fMaxLvl").value, 10) || 30));
+    saveLocal(); renderSummary(); renderList(); renderPreview();
+  });
+});
+
+document.getElementById("simRange").oninput = updateSim;
+document.getElementById("searchInput").oninput = renderList;
+document.querySelectorAll("#filterRow button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#filterRow button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeFilter = btn.dataset.filter;
+    renderList();
+  };
+});
+
+document.getElementById("portraitFile").onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const c = pack.cards[selectedIdx];
+    localPortraits[c.id] = r.result;
+    renderPreview();
+    toast("Preview loaded — copy PNG into Assets/Resources/UFGPortraits/");
+  };
+  r.readAsDataURL(f);
+};
+
+document.getElementById("downloadBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "ufg_v104_pack150.json";
+  a.click();
+  toast("Downloaded ufg_v104_pack150.json!");
+};
+
+document.getElementById("copyBtn").onclick = async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(pack, null, 2)); toast("JSON copied to clipboard!"); }
+  catch { toast("Use Download button if clipboard is blocked."); }
+};
+
+document.getElementById("importFile").onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      if (!parsed.cards || !Array.isArray(parsed.cards)) throw new Error("Invalid");
+      pack = parsed; selectedIdx = 0; saveLocal(); renderAll();
+      toast("Imported " + pack.cards.length + " cards!");
+    } catch { toast("Invalid JSON file!"); }
+  };
+  r.readAsText(f);
+};
+
+document.getElementById("resetBtn").onclick = () => {
+  if (!confirm("Reset pack back to default 3 Featured + 7 Highlight + 140 Standard?")) return;
+  pack = buildDefaultPack(); selectedIdx = 0; saveLocal(); renderAll();
+  toast("Reset to default 150-card test pack!");
+};
+
+initDropdowns();
+renderAll();
+</script>
+</body>
+</html>
